@@ -9,12 +9,14 @@ Integrates **FFmpeg (GPU NVENC)**, **Local Ollama Vision (`qwen2.5vl:3b`)**, **A
 
 ## Screenshots
 
-> Add your screenshots to `docs/screenshots/` and they will render automatically here:
+### Step 1 — Import Raw Footage, Brand Presets & One-Click Autonomous AI Edit
+![Step 1 Dashboard](docs/screenshots/step1-dashboard.png)
 
-- **Step 1 — Import, Brand Presets & One-Click Autonomous Mode:** `docs/screenshots/step1-dashboard.png`
-- **Step 3 — Editable Voice-Over Script & Title Cards:** `docs/screenshots/step3-script.png`
-- **Step 5 — Preview, Auto-Captions, QC, History & Adobe Launch:** `docs/screenshots/step5-preview-adobe.png`
-- **Premiere Pro Auto-Opened Timeline:** `docs/screenshots/premiere-timeline.png`
+### Step 3 — Editable Voice-Over Script, Concept & Title Cards
+![Step 3 Script & Titles](docs/screenshots/step3-script.png)
+
+### Step 5 — Preview, Auto-Captions (SRT), QC, History/Rollback & Adobe Launch
+![Step 5 Preview & Adobe Pro Tools](docs/screenshots/step5-preview-adobe.png)
 
 ---
 
