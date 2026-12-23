@@ -1,4 +1,4 @@
-# CHARUSAT AI Video Editor
+# AI Video Editor
 
 **Local-First Autonomous AI Video Editing Agent for Windows 11**  
 Integrates **FFmpeg (GPU NVENC)**, **Local Ollama Vision (`qwen2.5vl:3b`)**, **Adobe Premiere Pro (2026/2027)**, **Adobe After Effects (2026)**, and a built-in **MCP Server**.
