@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CHARUSAT AI Video Editor — Studio</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #0f172a;
+      --border: #253352;
+      --text: #e8eefc;
+      --muted: #93a4c7;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f1b38 0%, #132853 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px max(24px, calc((100% - 1100px)/2));
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    header h1 { margin: 0; font-size: 21px; letter-spacing: .2px; }
+    header p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+    .status-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+      background: #1a2642; border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.ok { background: #0d2e26; border-color: #165e4c; color: #6ee7b7; }
+    .pill.bad { background: #36161b; border-color: #702631; color: #fca5a5; }
+    main { max-width: 1100px; margin: 24px auto 48px; padding: 0 20px; }
+
+    /* Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .step-chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: .15s;
+      text-align: left;
+      color: var(--muted);
+    }
+    .step-chip strong { display: block; font-size: 12px; color: var(--text); }
+    .step-chip small { font-size: 11px; }
+    .step-chip.active { border-color: var(--accent); background: #162647; color: #bfdbfe; }
+    .step-chip.done { border-color: #165e4c; background: #0d2922; }
+    .step-chip.done strong { color: #6ee7b7; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 30px #00000033;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 19px; }
+    .card .sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #cbd5f0; margin: 12px 0 6px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .path-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 0; border-radius: 9px;
+      padding: 11px 18px;
+      font: inherit; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: .15s;
+      background: var(--accent); color: white;
+    }
+    .btn:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn.secondary { background: #1f2e4d; color: #dbeafe; border: 1px solid var(--border); }
+    .btn.secondary:hover:not(:disabled) { background: #293c63; }
+    .btn.success { background: #059669; }
+    .btn.success:hover:not(:disabled) { background: #047857; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    .progress-wrap {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
+      margin: 12px 0 8px;
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      transition: width .25s ease;
+    }
+    .log-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #cbd5f0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin-top: 12px;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .tag {
+      background: #1a2947; border: 1px solid var(--border);
+      color: #bfdbfe; border-radius: 6px; padding: 5px 10px; font-size: 12px;
+    }
+    .shot-list { display: grid; gap: 8px; margin-top: 12px; }
+    .shot {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      gap: 12px; align-items: center;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    .shot .num {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: #1e3a6e; color: #93c5fd; font-weight: 700; font-size: 12px;
+    }
+    .shot small { color: var(--muted); display: block; }
+    video {
+      width: 100%; max-height: 440px; border-radius: 10px;
+      background: #000; border: 1px solid var(--border); margin-top: 12px;
+    }
+    .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-top: 12px; }
+    .alert.ok { background: #0d2e26; border: 1px solid #165e4c; color: #6ee7b7; }
+    .alert.warn { background: #33240b; border: 1px solid #7a5414; color: #fcd34d; }
+    .alert.err { background: #36161b; border: 1px solid #702631; color: #fca5a5; }
+    .hidden { display: none !important; }
+    a { color: #60a5fa; }
+    @media (max-width: 780px) {
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CHARUSAT AI Video Editor</h1>
+      <p>Local-first Step-by-Step Studio · Premiere Pro &amp; After Effects Integration</p>
+    </div>
+    <div class="status-bar" id="status-bar"><span class="pill">Checking system…</span></div>
+  </header>
+
+  <main>
+    <div class="stepper" id="stepper">
+      <button type="button" class="step-chip active" data-step="1"><strong>Step 1</strong><small>Import &amp; Brief</small></button>
+      <button type="button" class="step-chip" data-step="2"><strong>Step 2</strong><small>Analysis &amp; Bins</small></button>
+      <button type="button" class="step-chip" data-step="3"><strong>Step 3</strong><small>Script &amp; Titles</small></button>
+      <button type="button" class="step-chip" data-step="4"><strong>Step 4</strong><small>Music, SFX &amp; Render</small></button>
+      <button type="button" class="step-chip" data-step="5"><strong>Step 5</strong><small>Preview, QC &amp; Adobe</small></button>
+    </div>
+
+    <!-- STEP 1 -->
+    <section class="card" id="step-1">
+      <h2>Step 1 — Import Raw Footage &amp; Creative Brief</h2>
+      <p class="sub">Original footage is never moved or deleted. Choose your folder, describe the video, and configure language &amp; output settings.</p>
+
+      <label for="folder">Raw Footage Folder Path</label>
+      <div class="path-row">
+        <input id="folder" placeholder="e.g. C:\Users\...\charusat ad\charugal">
+        <button type="button" class="btn secondary" id="browse-btn">Browse…</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="project-name">Project Name</label>
+          <input id="project-name" placeholder="e.g. mascot">
+        </div>
+        <div>
+          <label for="edit-mode">Editing Mode</label>
+          <select id="edit-mode">
+            <option value="autonomous">Mode B — Autonomous AI (brief only)</option>
+            <option value="script">Mode A — Script-Based (I provide script)</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="brief">Creative Brief / Editing Instruction</label>
+      <textarea id="brief" placeholder="e.g. Create a 45-second energetic cinematic mascot intro video"></textarea>
+
+      <label for="brand-preset">CHARUSAT Brand Preset (One-Click Style Profile)</label>
+      <select id="brand-preset">
+        <option value="">Custom (no preset)</option>
+      </select>
+
+      <div id="user-script-wrap" class="hidden">
+        <label for="user-script">Your Script (Mode A)</label>
+        <textarea id="user-script" placeholder="Paste your voice-over script here (one scene per line)…"></textarea>
+      </div>
+
+      <div class="grid-4">
+        <div>
+          <label for="voice-lang">Voice-over Language</label>
+          <select id="voice-lang">
+            <option value="Hindi">Hindi</option>
+            <option value="Gujarati">Gujarati</option>
+            <option value="English">English</option>
+          </select>
+        </div>
+        <div>
+          <label for="voice-gender">Voice Gender</label>
+          <select id="voice-gender">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div>
+          <label for="aspect">Aspect Ratio</label>
+          <select id="aspect">
+            <option value="landscape">16:9 Landscape</option>
+            <option value="portrait">9:16 Reels / Shorts</option>
+            <option value="square">1:1 Square</option>
+            <option value="feed_4_5">4:5 Instagram Feed</option>
+          </select>
+        </div>
+        <div>
+          <label for="resolution">Resolution</label>
+          <select id="resolution">
+            <option value="720">720p</option>
+            <option value="1080" selected>1080p</option>
+            <option value="2k">2K</option>
+            <option value="4k">4K</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label for="fps">Frame Rate</label>
+          <select id="fps">
+            <option value="24">24 FPS</option>
+            <option value="25">25 FPS</option>
+            <option value="30" selected>30 FPS</option>
+            <option value="50">50 FPS</option>
+            <option value="60">60 FPS</option>
+          </select>
+        </div>
+        <div>
+          <label for="color-grade">Color Grade</label>
+          <select id="color-grade">
+            <option value="cinematic" selected>Cinematic</option>
+            <option value="warm">Warm / Emotional</option>
+            <option value="cool">Cool / Modern</option>
+            <option value="vibrant">Vibrant</option>
+            <option value="moody">Moody</option>
+            <option value="high_contrast">High Contrast</option>
+            <option value="none">None (Original)</option>
+          </select>
+        </div>
+        <div>
+          <label for="transition">Clip Transition</label>
+          <select id="transition">
+            <option value="fade" selected>Smooth Fade</option>
+            <option value="cut">Clean Cut</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn success" id="auto-director-btn">⚡ Full Autonomous AI Edit (Hands-Free)</button>
+        <button type="button" class="btn secondary" id="start-btn">Step-by-Step Mode →</button>
+      </div>
+      <div id="step1-msg"></div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="card hidden" id="step-2">
+      <h2>Step 2 — Footage Analysis &amp; Smart Organization</h2>
+      <p class="sub">Scanning video metadata, quality checks, scene changes, and classifying into RAW_MEDIA bins (non-destructive).</p>
+      <div class="progress-wrap"><div class="progress-bar" id="analysis-bar"></div></div>
+      <div id="analysis-status" class="sub" style="margin:0;">Waiting to start…</div>
+      <div class="chip-row" id="analysis-summary"></div>
+      <div class="chip-row" id="category-chips"></div>
+      <div class="actions">
+        <a id="contact-sheet-link" href="#" target="_blank" class="btn secondary hidden">Open Contact Sheet</a>
+        <button type="button" class="btn" id="to-step3-btn" disabled>Next: Generate Script &amp; Plan →</button>
+      </div>
+      <div id="step2-msg"></div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="card hidden" id="step-3">
+      <h2>Step 3 — Script, Concept &amp; Title Cards</h2>
+      <p class="sub">Review or edit the generated voice-over script before creating audio and rendering the timeline.</p>
+      <label for="plan-concept">Creative Concept</label>
+      <input id="plan-concept" readonly>
+      <label for="script-editor">Voice-Over Script (Editable)</label>
+      <textarea id="script-editor" rows="7" style="min-height:150px;"></textarea>
+      <label>On-Screen Title Cards</label>
+      <div class="chip-row" id="title-cards-row"></div>
+      <label>Story Beats</label>
+      <div class="chip-row" id="story-beats-row"></div>
+      <div id="plan-cautions"></div>
+      <div class="actions">
+        <button type="button" class="btn secondary" id="back-to-2">← Back</button>
+        <button type="button" class="btn" id="gen-vo-btn">Generate Voice-Over &amp; Go to Step 4 →</button>
+      </div>
+      <div id="step3-msg"></div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="card hidden" id="step-4">
+      <h2>Step 4 — Music, Sound Effects, Timeline &amp; Export</h2>
+      <p class="sub">Choose background music &amp; optional SFX from your scanned folder. Music stays clearly audible under voice-over.</p>
+
+      <div class="grid-2">
+        <div>
+          <label for="music-select">Background Music</label>
+          <select id="music-select"><option value="">No background music</option></select>
+          <label for="music-vol">Music Volume: <span id="music-vol-label">42%</span></label>
+          <input id="music-vol" type="range" min="0" max="100" value="42">
+        </div>
+        <div>
+          <label for="sfx-select">Sound Effect (SFX — Optional)</label>
+          <select id="sfx-select"><option value="">No extra SFX</option></select>
+          <label for="sfx-vol">SFX Volume: <span id="sfx-vol-label">55%</span></label>
+          <input id="sfx-vol" type="range" min="0" max="100" value="55">
+        </div>
+      </div>
+
+      <label>Selected Timeline Shots (<span id="shot-count">0</span>)</label>
+      <div class="shot-list" id="shot-list"></div>
+
+      <div class="actions">
+        <button type="button" class="btn secondary" id="back-to-3">← Back to Script</button>
+        <button type="button" class="btn success" id="render-btn">Render Final MP4 + Premiere &amp; AE Files</button>
+      </div>
+      <div id="step4-msg"></div>
+    </section>
+
+    <!-- STEP 5 -->
+    <section class="card hidden" id="step-5">
+      <h2>Step 5 — Preview, Quality Control &amp; Adobe Pro Tools</h2>
+      <p class="sub">Preview the final video right here, verify automated QC, or open the native editable project directly in Premiere Pro.</p>
+
+      <video id="preview-video" controls></video>
+      <div class="log-box" id="deliverables-box"></div>
+
+      <div class="actions">
+        <button type="button" class="btn" id="open-premiere-btn">Auto-Open in Premiere Pro (Timeline)</button>
+        <button type="button" class="btn secondary" id="open-ae-btn">Create After Effects Graphics (JSX)</button>
+        <button type="button" class="btn secondary" id="gen-captions-btn">Generate Auto-Captions (SRT)</button>
+        <button type="button" class="btn secondary" id="run-qc-btn">Run Automated QC</button>
+        <button type="button" class="btn secondary" id="history-btn">View History / Rollback</button>
+      </div>
+      <div id="step5-msg"></div>
+
+      <label for="revision-input">Request a Revision (Natural Language)</label>
+      <div class="path-row">
+        <input id="revision-input" placeholder="e.g. Reduce the video to 30 seconds and make it more warm">
+        <button type="button" class="btn secondary" id="revise-btn">Create Revised EDL</button>
+      </div>
+      <div id="qc-box" class="log-box hidden"></div>
+    </section>
+
+    <p class="sub" style="text-align:center;"><a href="/docs" target="_blank">Open API Docs (/docs)</a> · All footage stays local on your PC.</p>
+  </main>
+
+  <script>
+    const state = {
+      projectName: '',
+      sourceFolder: '',
+      scannedMedia: [],
+      report: null,
+      plan: null,
+      voiceover: null,
+      exported: null,
+    };
+
+    const $ = id => document.getElementById(id);
+    function showMsg(elId, text, kind = 'warn') {
+      const box = $(elId);
+      box.innerHTML = text ? `<div class="alert ${kind}">${text.replace(/</g, '&lt;')}</div>` : '';
+    }
+    function setStep(num) {
+      for (let i = 1; i <= 5; i++) {
+        $(`step-${i}`).classList.toggle('hidden', i !== num);
+        const chip = document.querySelector(`.step-chip[data-step="${i}"]`);
+        chip.classList.toggle('active', i === num);
+        if (i < num) chip.classList.add('done');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.querySelectorAll('.step-chip').forEach(chip => {
+      chip.addEventListener('click', () => setStep(Number(chip.dataset.step)));
+    });
+    $('edit-mode').addEventListener('change', e => {
+      $('user-script-wrap').classList.toggle('hidden', e.target.value !== 'script');
+    });
+    $('music-vol').addEventListener('input', e => $('music-vol-label').textContent = `${e.target.value}%`);
+    $('sfx-vol').addEventListener('input', e => $('sfx-vol-label').textContent = `${e.target.value}%`);
+
+    // Load system health + brand presets
+    let brandPresets = [];
+    fetch('/presets').then(r => r.json()).then(d => {
+      brandPresets = d.presets || [];
+      const sel = $('brand-preset');
+      brandPresets.forEach(p => sel.add(new Option(p.name, p.id)));
+    }).catch(() => {});
+    $('brand-preset').addEventListener('change', e => {
+      const p = brandPresets.find(x => x.id === e.target.value);
+      if (!p) return;
+      $('brief').value = p.brief_template || $('brief').value;
+      if (p.voice_language) $('voice-lang').value = p.voice_language;
+      if (p.voice_gender) $('voice-gender').value = p.voice_gender;
+      if (p.aspect) $('aspect').value = p.aspect;
+      if (p.resolution) $('resolution').value = p.resolution;
+      if (p.frame_rate) $('fps').value = String(p.frame_rate);
+      if (p.color_grade) $('color-grade').value = p.color_grade;
+      if (p.transition) $('transition').value = p.transition;
+      showMsg('step1-msg', `Applied preset: ${p.name}`, 'ok');
+    });
+
+    Promise.all([
+      fetch('/health').then(r => r.json()),
+      fetch('/adobe/status').then(r => r.json()).catch(() => ({ premiere_installs: [], after_effects_installs: [] })),
+    ]).then(([h, a]) => {
+      const pr = a.premiere_installs?.[0]?.name?.replace('Adobe ', '') || 'Not found';
+      $('status-bar').innerHTML = [
+        `<span class="pill ok">App v${h.version}</span>`,
+        `<span class="pill ${h.ffmpeg_available ? 'ok' : 'bad'}">FFmpeg: ${h.ffmpeg_available ? 'OK' : 'Missing'}</span>`,
+        `<span class="pill ${h.nvenc_available ? 'ok' : ''}">GPU NVENC: ${h.nvenc_available ? 'ON' : 'CPU'}</span>`,
+        `<span class="pill ${h.vision_model_installed ? 'ok' : 'bad'}">AI: ${h.vision_model_installed ? h.vision_model : 'Missing'}</span>`,
+        `<span class="pill ${a.premiere_installs?.length ? 'ok' : 'bad'}">${pr}</span>`,
+      ].join('');
+    }).catch(() => {
+      $('status-bar').innerHTML = '<span class="pill bad">Server Offline</span>';
+    });
+
+    // Browse folder
+    $('browse-btn').addEventListener('click', async () => {
+      $('browse-btn').disabled = true;
+      try {
+        const res = await fetch('/choose-folder');
+        const data = await res.json();
+        if (data.selected) $('folder').value = data.path;
+      } catch (err) {
+        showMsg('step1-msg', `Folder picker error: ${err.message}`, 'err');
+      } finally {
+        $('browse-btn').disabled = false;
+      }
+    });
+
+    function parseDuration(text) {
+      const min = text.match(/(\d+(?:\.\d+)?)[\s-]*(?:minutes?|mins?|min)\b/i);
+      const sec = text.match(/(\d+(?:\.\d+)?)[\s-]*(?:seconds?|secs?|sec)\b/i);
+      if (min) return Math.max(5, Math.min(600, Math.round(Number(min[1]) * 60)));
+      if (sec) return Math.max(5, Math.min(600, Math.round(Number(sec[1]))));
+      return 60;
+    }
+
+    // ONE-CLICK AUTONOMOUS PRO EDITOR
+    $('auto-director-btn').addEventListener('click', async () => {
+      const folder = $('folder').value.trim();
+      const brief = $('brief').value.trim();
+      if (!folder) return showMsg('step1-msg', 'Please select a raw footage folder.', 'err');
+      if (!brief) return showMsg('step1-msg', 'Please enter a creative brief (e.g. "1 min admission ad").', 'err');
+      const projectName = $('project-name').value.trim() || brief.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'CHARUSAT_Auto';
+      $('project-name').value = projectName;
+      state.projectName = projectName;
+      state.sourceFolder = folder;
+
+      setStep(2);
+      $('to-step3-btn').disabled = true;
+      $('analysis-bar').style.width = '5%';
+      $('analysis-status').textContent = 'Starting Autonomous AI Director…';
+      showMsg('step2-msg', 'Hands-free mode: AI is selecting footage, music, SFX, voice-over, color grade, Premiere timeline, AE effects & running QC.', 'warn');
+      try {
+        const res = await fetch('/agent/auto-edit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source_folder: folder,
+            project_name: projectName,
+            creative_brief: brief,
+            voice_language: $('voice-lang').value,
+            voice_gender: $('voice-gender').value,
+            resolution: $('resolution').value,
+            frame_rate: Number($('fps').value),
+            reuse_latest_analysis: true,
+            auto_open_premiere: false,
+          }),
+        });
+        const started = await res.json();
+        if (!res.ok) throw new Error(started.detail || 'Could not start auto-edit');
+
+        let job;
+        do {
+          await new Promise(r => setTimeout(r, 1000));
+          const jr = await fetch(`/analysis/${started.job_id}`);
+          job = await jr.json();
+          if (!jr.ok) throw new Error(job.detail || 'Lost auto-edit job');
+          $('analysis-bar').style.width = `${job.progress_pct || 10}%`;
+          $('analysis-status').textContent = `[${job.stage || 'working'}] ${job.current_file || ''}`;
+        } while (job.status === 'queued' || job.status === 'running');
+        if (job.status !== 'complete') throw new Error(job.error || 'Auto-edit failed');
+
+        const r = job.result;
+        state.exported = r;
+        $('script-editor').value = r.script || '';
+        $('plan-concept').value = r.brief?.visual_style || brief;
+        $('title-cards-row').innerHTML = (r.on_screen_text || []).map(t => `<span class="tag">${t}</span>`).join('');
+        $('preview-video').src = r.preview_url || '';
+        $('deliverables-box').textContent =
+          `Final MP4: ${r.output_path}\n` +
+          `Duration: ${r.duration_seconds}s | Clips: ${r.clip_count} | Grade: ${r.color_grade} | Transition: ${r.transition}\n` +
+          `Voice-Over: ${r.voiceover?.voice || 'None'}\n` +
+          `Music: ${r.music?.path || 'None'} (${r.music?.source || ''})\n` +
+          `SFX: ${r.sfx?.path || 'None'}\n` +
+          `Premiere XML: ${r.premiere_xml_path}\n` +
+          `After Effects FX (${r.ae_effect_preset}): ${r.after_effects_fx_jsx_path}\n` +
+          `QC Status: ${r.qc?.status}`;
+        showMsg('step2-msg', '');
+        setStep(5);
+        showMsg('step5-msg', `Autonomous edit complete! QC: ${r.qc?.status?.toUpperCase()}. Click "Auto-Open in Premiere Pro" to open directly on the timeline.`, 'ok');
+      } catch (err) {
+        showMsg('step2-msg', `Auto-edit error: ${err.message}`, 'err');
+      }
+    });
+
+    // STEP 1 -> STEP 2
+    $('start-btn').addEventListener('click', async () => {
+      const folder = $('folder').value.trim();
+      const brief = $('brief').value.trim();
+      if (!folder) return showMsg('step1-msg', 'Please select a raw footage folder.', 'err');
+      if (!brief) return showMsg('step1-msg', 'Please enter a creative brief.', 'err');
+
+      const projectName = $('project-name').value.trim() || brief.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'CHARUSAT_Project';
+      $('project-name').value = projectName;
+      state.projectName = projectName;
+
+      setStep(2);
+      $('to-step3-btn').disabled = true;
+      $('analysis-bar').style.width = '5%';
+      $('analysis-status').textContent = 'Scanning folder…';
+      showMsg('step2-msg', '');
+
+      try {
+        const scanRes = await fetch('/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source_folder: folder, project_name: projectName }),
+        });
+        const scanned = await scanRes.json();
+        if (!scanRes.ok) throw new Error(scanned.detail || 'Scan failed');
+        state.sourceFolder = scanned.source_folder;
+        state.scannedMedia = scanned.media || [];
+
+        const startRes = await fetch('/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source_folder: state.sourceFolder, project_name: projectName, creative_brief: brief }),
+        });
+        const started = await startRes.json();
+        if (!startRes.ok) throw new Error(started.detail || 'Analysis failed to start');
+
+        let job;
+        do {
+          await new Promise(r => setTimeout(r, 900));
+          const jr = await fetch(`/analysis/${started.job_id}`);
+          job = await jr.json();
+          if (!jr.ok) throw new Error(job.detail || 'Lost analysis job');
+          const pct = job.total_files ? Math.round((job.completed_files / job.total_files) * 100) : 10;
+          $('analysis-bar').style.width = `${pct}%`;
+          $('analysis-status').textContent = job.total_files
+            ? `Analyzing ${job.completed_files}/${job.total_files} — ${job.current_file || ''}`
+            : 'Preparing media analysis…';
+        } while (job.status === 'queued' || job.status === 'running');
+        if (job.status !== 'complete') throw new Error(job.error || 'Analysis failed');
+
+        state.report = job.report;
+        $('contact-sheet-link').href = job.contact_sheet_url;
+        $('contact-sheet-link').classList.remove('hidden');
+        $('analysis-summary').innerHTML = [
+          `<span class="tag">Videos: ${job.report.video_count}</span>`,
+          `<span class="tag">Audio: ${job.report.audio_count}</span>`,
+          `<span class="tag">Images: ${job.report.image_count}</span>`,
+          `<span class="tag">AI Described: ${job.report.ai_analyzed_count || 0}</span>`,
+        ].join('');
+
+        // Organize bins non-destructively
+        const orgRes = await fetch(`/projects/${encodeURIComponent(projectName)}/organize`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'manifest' }),
+        });
+        if (orgRes.ok) {
+          const org = await orgRes.json();
+          $('category-chips').innerHTML = Object.entries(org.category_counts || {})
+            .filter(([, count]) => count > 0)
+            .map(([cat, count]) => `<span class="tag">${cat}: ${count}</span>`).join('');
+        }
+
+        $('analysis-status').textContent = 'Analysis & classification complete!';
+        $('to-step3-btn').disabled = false;
+        showMsg('step2-msg', 'Ready! Click "Next: Generate Script & Plan →" to review the script.', 'ok');
+      } catch (err) {
+        showMsg('step2-msg', `Error: ${err.message}`, 'err');
+      }
+    });
+
+    // STEP 2 -> STEP 3 (Generate Plan & Show Script Clearly!)
+    $('to-step3-btn').addEventListener('click', async () => {
+      $('to-step3-btn').disabled = true;
+      showMsg('step2-msg', 'Generating creative plan, script, title cards & shot order…', 'warn');
+      try {
+        const brief = $('brief').value.trim();
+        const duration = parseDuration(brief);
+        const planRes = await fetch('/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            project_name: state.projectName,
+            creative_brief: brief,
+            target_duration_seconds: duration,
+            aspect: $('aspect').value,
+            voice_language: $('voice-lang').value,
+            voice_gender: $('voice-gender').value,
+          }),
+        });
+        const plan = await planRes.json();
+        if (!planRes.ok) throw new Error(plan.detail || 'Plan generation failed');
+        state.plan = plan;
+
+        // If user chose Mode A (script), use their script!
+        const userScript = $('edit-mode').value === 'script' ? $('user-script').value.trim() : '';
+        $('plan-concept').value = plan.concept || brief;
+        $('script-editor').value = userScript || plan.ad_script || '';
+        $('title-cards-row').innerHTML = (plan.on_screen_text || []).map(t => `<span class="tag">${t}</span>`).join('');
+        $('story-beats-row').innerHTML = (plan.story_beats || []).map(b => `<span class="tag">${b}</span>`).join('');
+        if ((plan.cautions || []).length) {
+          showMsg('plan-cautions', plan.cautions.join(' | '), 'warn');
+        } else {
+          showMsg('plan-cautions', '');
+        }
+        setStep(3);
+      } catch (err) {
+        showMsg('step2-msg', `Plan error: ${err.message}`, 'err');
+      } finally {
+        $('to-step3-btn').disabled = false;
+      }
+    });
+
+    $('back-to-2').addEventListener('click', () => setStep(2));
+    $('back-to-3').addEventListener('click', () => setStep(3));
+
+    // Populate audio dropdowns for Step 4
+    function populateAudioSelects() {
+      const audios = state.scannedMedia.filter(m => m.media_type === 'audio');
+      const musicSel = $('music-select');
+      const sfxSel = $('sfx-select');
+      musicSel.innerHTML = '<option value="">No background music</option>';
+      sfxSel.innerHTML = '<option value="">No extra SFX</option>';
+      audios.forEach(a => {
+        const opt1 = new Option(a.file_name, a.source_path);
+        const opt2 = new Option(a.file_name, a.source_path);
+        musicSel.add(opt1);
+        sfxSel.add(opt2);
+      });
+      if (state.plan?.music_path) musicSel.value = state.plan.music_path;
+      // Auto-select a likely SFX if none selected
+      const likelySfx = audios.find(a => /sfx|impact|whoosh|riser|hit|boom|click/i.test(a.file_name));
+      if (likelySfx) sfxSel.value = likelySfx.source_path;
+    }
+
+    // STEP 3 -> STEP 4 (Generate Voice-Over)
+    $('gen-vo-btn').addEventListener('click', async () => {
+      const script = $('script-editor').value.trim();
+      if (!script) return showMsg('step3-msg', 'Script cannot be empty.', 'err');
+      $('gen-vo-btn').disabled = true;
+      showMsg('step3-msg', `Generating ${$('voice-lang').value} ${$('voice-gender').value} voice-over…`, 'warn');
+      try {
+        const voRes = await fetch('/voiceover', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            project_name: state.projectName,
+            script,
+            voice_language: $('voice-lang').value,
+            voice_gender: $('voice-gender').value,
+            emotion: state.plan?.voiceover_emotion || 'warm, confident, inspiring',
+          }),
+        });
+        const vo = await voRes.json();
+        if (!voRes.ok) throw new Error(vo.detail || 'Voice-over failed');
+        state.voiceover = vo;
+
+        populateAudioSelects();
+        const clips = state.plan?.clips || [];
+        $('shot-count').textContent = String(clips.length);
+        $('shot-list').innerHTML = clips.map((c, idx) => `
+          <div class="shot">
+            <div class="num">${idx + 1}</div>
+            <div><strong>${c.file_name || c.source_path.split('\\').pop()}</strong><small>${c.reason || ''}</small></div>
+            <div class="tag">${Number(c.start_seconds).toFixed(1)}s → ${Number(c.end_seconds).toFixed(1)}s</div>
+          </div>
+        `).join('');
+        showMsg('step3-msg', '');
+        setStep(4);
+      } catch (err) {
+        showMsg('step3-msg', `Voice-over error: ${err.message}`, 'err');
+      } finally {
+        $('gen-vo-btn').disabled = false;
+      }
+    });
+
+    // STEP 4 -> STEP 5 (Render MP4)
+    $('render-btn').addEventListener('click', async () => {
+      $('render-btn').disabled = true;
+      showMsg('step4-msg', 'Rendering MP4 with voice-over, audible music, optional SFX, color grade & transitions…', 'warn');
+      try {
+        const body = {
+          project_name: state.projectName,
+          source_folder: state.sourceFolder,
+          clips: (state.plan?.clips || []).map(c => ({
+            source_path: c.source_path, start_seconds: c.start_seconds, end_seconds: c.end_seconds, reason: c.reason,
+          })),
+          music_path: $('music-select').value || null,
+          music_volume: Number($('music-vol').value) / 100,
+          sfx_path: $('sfx-select').value || null,
+          sfx_volume: Number($('sfx-vol').value) / 100,
+          voiceover_path: state.voiceover?.voiceover_path || null,
+          aspect: $('aspect').value,
+          resolution: $('resolution').value,
+          frame_rate: Number($('fps').value),
+          color_grade: $('color-grade').value,
+          transition: $('transition').value,
+          target_duration_seconds: state.plan?.target_duration_seconds || null,
+        };
+        const res = await fetch('/export', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        });
+        const exp = await res.json();
+        if (!res.ok) throw new Error(exp.detail || 'Export failed');
+        state.exported = exp;
+
+        $('preview-video').src = exp.preview_url || '';
+        $('deliverables-box').textContent =
+          `Final MP4: ${exp.output_path}\n` +
+          `Music: ${exp.music_path || 'None'} (${$('music-vol').value}%)\n` +
+          `SFX: ${exp.sfx_path || 'None'} (${$('sfx-vol').value}%)\n` +
+          `Voice-Over: ${exp.voiceover_path || 'None'}\n` +
+          `Premiere XML: ${exp.premiere_xml_path}\n` +
+          `After Effects JSX: ${exp.after_effects_jsx_path}`;
+        showMsg('step4-msg', '');
+        setStep(5);
+        showMsg('step5-msg', 'Render complete! Preview your video above or click "Auto-Open in Premiere Pro".', 'ok');
+      } catch (err) {
+        showMsg('step4-msg', `Export error: ${err.message}`, 'err');
+      } finally {
+        $('render-btn').disabled = false;
+      }
+    });
+
+    // STEP 5 Actions
+    $('open-premiere-btn').addEventListener('click', async () => {
+      if (!state.exported?.premiere_xml_path) return;
+      $('open-premiere-btn').disabled = true;
+      try {
+        const res = await fetch('/open-premiere', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ xml_path: state.exported.premiere_xml_path }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Could not start Premiere Pro');
+        showMsg('step5-msg', `Premiere Pro launching with auto-import JSX! Native project will be saved to: ${data.prproj_path}`, 'ok');
+      } catch (err) {
+        showMsg('step5-msg', `Premiere error: ${err.message}`, 'err');
+      } finally {
+        $('open-premiere-btn').disabled = false;
+      }
+    });
+
+    $('open-ae-btn').addEventListener('click', async () => {
+      try {
+        const res = await fetch(`/projects/${encodeURIComponent(state.projectName)}/after-effects/graphics`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title_text: (state.plan?.on_screen_text?.[0]) || state.projectName,
+            subtitle_text: (state.plan?.on_screen_text?.[1]) || '',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'AE script failed');
+        showMsg('step5-msg', `After Effects Title/Graphics JSX created: ${data.jsx_path}`, 'ok');
+      } catch (err) {
+        showMsg('step5-msg', `AE error: ${err.message}`, 'err');
+      }
+    });
+
+    $('run-qc-btn').addEventListener('click', async () => {
+      $('run-qc-btn').disabled = true;
+      try {
+        const res = await fetch(`/projects/${encodeURIComponent(state.projectName)}/qc`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}),
+        });
+        const qc = await res.json();
+        if (!res.ok) throw new Error(qc.detail || 'QC failed');
+        const box = $('qc-box');
+        box.classList.remove('hidden');
+        box.textContent = JSON.stringify(qc, null, 2);
+        showMsg('step5-msg', `QC Status: ${qc.status.toUpperCase()} | Black frames: ${qc.checks?.black_seconds_total || 0}s | Peak: ${qc.checks?.peak_db} dB`, qc.status === 'passed' ? 'ok' : 'warn');
+      } catch (err) {
+        showMsg('step5-msg', `QC error: ${err.message}`, 'err');
+      } finally {
+        $('run-qc-btn').disabled = false;
+      }
+    });
+
+    $('gen-captions-btn').addEventListener('click', async () => {
+      $('gen-captions-btn').disabled = true;
+      try {
+        const res = await fetch(`/projects/${encodeURIComponent(state.projectName)}/captions`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ burn_into_latest_export: false, position: 'bottom_safe' }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Caption generation failed');
+        const box = $('qc-box');
+        box.classList.remove('hidden');
+        box.textContent = `SRT Captions generated: ${data.srt_path}\nCues: ${data.cue_count}\nwhisper.cpp installed: ${data.whisper_cpp?.available ? 'Yes' : 'No (used edge-tts timing)'}`;
+        showMsg('step5-msg', `SRT captions ready (${data.cue_count} cues)!`, 'ok');
+      } catch (err) {
+        showMsg('step5-msg', `Captions error: ${err.message}`, 'err');
+      } finally {
+        $('gen-captions-btn').disabled = false;
+      }
+    });
+
+    $('history-btn').addEventListener('click', async () => {
+      try {
+        const res = await fetch(`/projects/${encodeURIComponent(state.projectName)}/history`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Could not load history');
+        const box = $('qc-box');
+        box.classList.remove('hidden');
+        const list = data.history || [];
+        box.textContent = list.length
+          ? list.map(h => `v${h.version}: ${h.label} | diff: ${JSON.stringify(h.diff)}`).join('\n')
+          : 'No revisions recorded yet. Create a revision below to start version history.';
+      } catch (err) {
+        showMsg('step5-msg', `History error: ${err.message}`, 'err');
+      }
+    });
+
+    $('revise-btn').addEventListener('click', async () => {
+      const instruction = $('revision-input').value.trim();
+      if (!instruction) return;
+      try {
+        const res = await fetch(`/projects/${encodeURIComponent(state.projectName)}/revisions`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ instruction }),
+        });
+        const rev = await res.json();
+        if (!res.ok) throw new Error(rev.detail || 'Revision failed');
+        const box = $('qc-box');
+        box.classList.remove('hidden');
+        box.textContent =
+          `Revised EDL saved (v${rev.history_entry?.version}): ${rev.revision_edl_path}\n` +
+          `Before/After Diff: duration ${rev.before_after_diff?.duration_before}s → ${rev.before_after_diff?.duration_after}s | clips ${rev.before_after_diff?.clip_count_before} → ${rev.before_after_diff?.clip_count_after}\n` +
+          `Changes:\n- ${(rev.revision?.changes_applied || []).join('\n- ')}`;
+        showMsg('step5-msg', `Versioned revision v${rev.history_entry?.version} created!`, 'ok');
+      } catch (err) {
+        showMsg('step5-msg', `Revision error: ${err.message}`, 'err');
+      }
+    });
+  </script>
+</body>
+</html>
